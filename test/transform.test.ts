@@ -122,5 +122,10 @@ describe("path helpers (parity with the SWC plugin)", () => {
     expect(relativePath("/proj/", "/proj/src/a.tsx")).toBe("src/a.tsx");
     expect(relativePath("C:/proj", "C:\\proj\\a.tsx")).toBe("a.tsx");
     expect(relativePath("/other", "/proj/a.tsx")).toBe("/proj/a.tsx");
+    expect(relativePath("/", "/src/a.tsx")).toBe("src/a.tsx");
+    // A sibling folder that shares the prefix is outside the root.
+    expect(relativePath("/repo/web", "/repo/web-admin/a.tsx")).toBe("/repo/web-admin/a.tsx");
+    expect(relativePath("C:\\proj", "C:\\proj\\a.tsx")).toBe("a.tsx");
+    expect(relativePath("C:\\proj\\", "C:/proj/a.tsx")).toBe("a.tsx");
   });
 });

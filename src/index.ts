@@ -62,9 +62,9 @@ export function stripVirtualPrefix(filename: string): string {
   return filename;
 }
 
-/** Same semantics as the SWC plugin's `relative_path`. */
+/** Same semantics as the SWC plugin's `relative_path`: a file outside `cwd` keeps its absolute path. */
 export function relativePath(cwd: string, filename: string): string {
-  const base = cwd.replace(/\/+$/, "");
+  const base = `${cwd.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
   const file = filename.replace(/\\/g, "/");
   return file.startsWith(base) ? file.slice(base.length).replace(/^\/+/, "") : file;
 }
