@@ -78,3 +78,44 @@ describe("Alt + click", () => {
     expect(handled).toBe(1);
   });
 });
+
+describe("overlayDisableKey", () => {
+  const altClick = () => {
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, altKey: true });
+    document.querySelector("a")!.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("an entry with the key in localStorage, sessionStorage or a cookie turns Alt + click off", () => {
+    window.__REACT_SOURCE_DISABLE_KEY__ = "no-react-source";
+    try {
+      expect(altClick()).toBe(true);
+
+      localStorage.setItem("no-react-source", "");
+      expect(altClick()).toBe(false);
+      localStorage.removeItem("no-react-source");
+
+      sessionStorage.setItem("no-react-source", "1");
+      expect(altClick()).toBe(false);
+      sessionStorage.removeItem("no-react-source");
+
+      document.cookie = "no-react-source=1; path=/";
+      expect(altClick()).toBe(false);
+      document.cookie = "no-react-source=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+
+      expect(altClick()).toBe(true);
+      expect(window.__REACT_SOURCE__!.of("a")).toBe("src/App.tsx:11");
+    } finally {
+      delete window.__REACT_SOURCE_DISABLE_KEY__;
+    }
+  });
+
+  it("without the option a stored entry changes nothing", () => {
+    localStorage.setItem("no-react-source", "1");
+    try {
+      expect(altClick()).toBe(true);
+    } finally {
+      localStorage.removeItem("no-react-source");
+    }
+  });
+});

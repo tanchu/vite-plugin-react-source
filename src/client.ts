@@ -25,11 +25,20 @@ export interface ReactSourceApi {
 declare global {
   interface Window {
     __REACT_SOURCE__?: ReactSourceApi;
+    /** Set by the plugins from the `overlayDisableKey` option. */
+    __REACT_SOURCE_DISABLE_KEY__?: string;
   }
 }
 
-export function installReactSourceClient(attr: string): void {
-  if (typeof window === "undefined" || window.__REACT_SOURCE__) return;
+/**
+ * @param attr the attribute the plugin writes, `"data-source"`.
+ * @param disableKey the `overlayDisableKey` option: a cookie, sessionStorage or localStorage entry with this
+ *   name turns Alt + hover and Alt + click off. The Babel and SWC plugins set it through the same global.
+ */
+export function installReactSourceClient(attr: string, disableKey?: string): void {
+  if (typeof window === "undefined") return;
+  if (disableKey) window.__REACT_SOURCE_DISABLE_KEY__ = disableKey;
+  if (window.__REACT_SOURCE__) return;
 
   const selector = `[${attr}]`;
   const resolve = (target: Element | string): Element | null =>
@@ -143,13 +152,36 @@ export function installReactSourceClient(attr: string): void {
     setTimeout(() => note.remove(), 1600);
   };
 
+  // `overlayDisableKey`: a cookie, sessionStorage or localStorage entry with this name turns Alt + hover and
+  // Alt + click off, so tests and apps can use Alt themselves. Read on every event: no reload needed.
+  const stored = (storage: () => Storage, key: string): boolean => {
+    try {
+      return storage().getItem(key) !== null;
+    } catch {
+      return false;
+    }
+  };
+  const hasCookie = (key: string): boolean =>
+    document.cookie.split(";").some((cookie) => {
+      const name = cookie.split("=")[0].trim();
+      try {
+        return decodeURIComponent(name) === key;
+      } catch {
+        return name === key;
+      }
+    });
+  const disabled = (): boolean => {
+    const key = window.__REACT_SOURCE_DISABLE_KEY__;
+    return !!key && (hasCookie(key) || stored(() => sessionStorage, key) || stored(() => localStorage, key));
+  };
+
   const fromEvent = (event: MouseEvent) =>
     event.target instanceof Element ? event.target.closest(selector) : null;
 
   document.addEventListener(
     "mousemove",
     (event) => {
-      if (!event.altKey) return hide();
+      if (!event.altKey || disabled()) return hide();
       const el = fromEvent(event);
       if (el) show(el);
       else hide();
@@ -161,7 +193,7 @@ export function installReactSourceClient(attr: string): void {
     document.addEventListener(
       type,
       (event) => {
-        if (!event.altKey || !fromEvent(event)) return;
+        if (!event.altKey || !fromEvent(event) || disabled()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (type !== "click") return;

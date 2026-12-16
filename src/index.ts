@@ -34,6 +34,12 @@ export interface ReactSourceStringOptions {
    * Default: `false`.
    */
   overlay?: boolean;
+  /**
+   * With `overlay` on: the name of a cookie, sessionStorage or localStorage key that turns Alt + hover and
+   * Alt + click off while it exists (any value). Useful in tests that need Alt for something else.
+   * `window.__REACT_SOURCE__` keeps working. Not set: Alt + click is always on.
+   */
+  overlayDisableKey?: string;
   /** Files to transform. Default: `.js .jsx .mjs .cjs .tsx` (`.ts` cannot contain JSX). */
   include?: FilterPattern;
   /** Files to skip. Default: `node_modules`. */
@@ -43,6 +49,9 @@ export interface ReactSourceStringOptions {
 const ATTR = "data-source";
 const DEFAULT_INCLUDE = /\.(?:[cm]?jsx?|tsx)$/;
 const DEFAULT_EXCLUDE = /[\\/]node_modules[\\/]/;
+
+/** A JS string literal that is safe inside an inline `<script>`. */
+const scriptString = (value: string): string => JSON.stringify(value).replace(/</g, "\\u003c");
 
 /** Turbopack-style ids look like `[project]/src/a.tsx`. Same as the SWC plugin. */
 export function stripVirtualPrefix(filename: string): string {
@@ -221,6 +230,7 @@ export default function reactSourceString(options: ReactSourceStringOptions = {}
   const libraries = options.libraries ?? [];
   const preferCallSite = options.preferCallSite ?? false;
   const overlay = options.overlay ?? false;
+  const disableKey = options.overlayDisableKey || undefined;
   let root = options.root || undefined;
   let serving = false;
 
@@ -237,7 +247,9 @@ export default function reactSourceString(options: ReactSourceStringOptions = {}
         {
           tag: "script",
           attrs: { type: "module" },
-          children: `(${installReactSourceClient.toString()})(${JSON.stringify(ATTR)});`,
+          children: `(${installReactSourceClient.toString()})(${[ATTR, ...(disableKey ? [disableKey] : [])]
+            .map(scriptString)
+            .join(", ")});`,
           injectTo: "head",
         },
       ];
