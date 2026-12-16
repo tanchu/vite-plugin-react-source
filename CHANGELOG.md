@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/tanchu/vite-plugin-react-source/compare/vite-plugin-react-source-string-v0.4.1...vite-plugin-react-source-string-v0.5.0) (2026-12-16)
+
+
+### Features
+
+* **overlay:** overlayDisableKey option to turn Alt + click off at runtime ([46e52f6](https://github.com/tanchu/vite-plugin-react-source/commit/46e52f6286e2a0d87415944fc5d96049051a08b5))
+* **overlay:** overlayDisableKey option, fix root matching ([8768dce](https://github.com/tanchu/vite-plugin-react-source/commit/8768dce5f93018875de7525e77bcf34b92762031))
+
+
+### Bug Fixes
+
+* respect folder boundaries and Windows separators in root ([d80b5a6](https://github.com/tanchu/vite-plugin-react-source/commit/d80b5a6d19af70ed9e163c11ad0c0c9d2962f102))
+
 ## [0.4.1](https://github.com/tanchu/vite-plugin-react-source/compare/vite-plugin-react-source-string-v0.4.0...vite-plugin-react-source-string-v0.4.1) (2026-11-24)
 
 
