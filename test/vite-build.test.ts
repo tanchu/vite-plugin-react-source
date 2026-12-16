@@ -29,9 +29,24 @@ it("adds the overlay client to index.html only in dev and only when turned on", 
 
   const server = await createServer({ root, logLevel: "silent", plugins: [reactSourceString({ overlay: true })], server: { middlewareMode: true } });
   try {
-    expect(await server.transformIndexHtml("/", html)).toContain("__REACT_SOURCE__");
+    const page = await server.transformIndexHtml("/", html);
+    expect(page).toContain("__REACT_SOURCE__");
+    expect(page).toContain(`)("data-source");`);
   } finally {
     await server.close();
+  }
+
+  const keyed = await createServer({
+    root,
+    logLevel: "silent",
+    plugins: [reactSourceString({ overlay: true, overlayDisableKey: "no-</script>" })],
+    server: { middlewareMode: true },
+  });
+  try {
+    const page = await keyed.transformIndexHtml("/", html);
+    expect(page).toContain(`)("data-source", "no-\\u003c/script>");`);
+  } finally {
+    await keyed.close();
   }
 
   const off = await createServer({ root, logLevel: "silent", plugins: [reactSourceString()], server: { middlewareMode: true } });

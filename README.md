@@ -58,6 +58,7 @@ Vite beta, on every pull request and every Monday, so a breaking Vite release is
 | `libraries` | `string[]`     | — (tag all)                   | Tag only components imported from these packages or their subpaths (`@mui/material/Button` matches `@mui/material`); HTML elements are always tagged. |
 | `preferCallSite` | `boolean` | `false` | Put the attribute before spread props, so a `data-source` passed in from the parent wins: wrapper components point to where they are used. See [Call site or wrapper](#call-site-or-wrapper-prefercallsite). |
 | `overlay` | `boolean` | `false` | In `vite serve`, Alt (Option) + click on an element copies its `path:line` for a prompt, and `window.__REACT_SOURCE__` lets browser agents look sources up. Never added to builds. See [For AI coding agents](#for-ai-coding-agents). |
+| `overlayDisableKey` | `string` | — | With `overlay` on: while a cookie, sessionStorage or localStorage entry with this name exists, Alt + hover and Alt + click do nothing. See [Turn Alt + click off without a rebuild](#turn-alt--click-off-without-a-rebuild). |
 | `include`  | `FilterPattern` | `/\.(?:[cm]?jsx?\|tsx)$/`     | Files to transform (`.ts` can't contain JSX).                               |
 | `exclude`  | `FilterPattern` | `/[\\/]node_modules[\\/]/`    | Files to skip.                                                              |
 
@@ -198,6 +199,29 @@ import { installReactSourceClient } from "vite-plugin-react-source-string/client
 
 if (import.meta.env.DEV) installReactSourceClient("data-source");
 ```
+
+### Turn Alt + click off without a rebuild
+
+Tests and app features that use Alt themselves can switch off the overlay's Alt + hover and Alt + click
+at runtime. Choose a key name in the options:
+
+```js
+reactSourceString({ overlay: true, overlayDisableKey: "react-source-off" })
+```
+
+While a cookie, a sessionStorage item or a localStorage item with that name exists (any value), Alt + click
+reaches the page as usual. Remove it and the overlay works again, no reload needed. `window.__REACT_SOURCE__`
+keeps working either way.
+
+```ts
+// Playwright: for every page of the test
+await page.addInitScript(() => localStorage.setItem("react-source-off", "1"));
+// or as a cookie for the whole browser context
+await context.addCookies([{ name: "react-source-off", value: "1", url: "http://localhost:5173" }]);
+```
+
+If you load the overlay with `installReactSourceClient`, pass the key as the second argument:
+`installReactSourceClient("data-source", "react-source-off")`.
 
 ## Programmatic use
 
